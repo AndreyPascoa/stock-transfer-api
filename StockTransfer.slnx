@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/StockTransfer.Api/StockTransfer.Api.csproj" />
+    <Project Path="src/StockTransfer.Application/StockTransfer.Application.csproj" />
+    <Project Path="src/StockTransfer.Domain/StockTransfer.Domain.csproj" />
+    <Project Path="src/StockTransfer.Infrastructure/StockTransfer.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/StockTransfer.IntegrationTests/StockTransfer.IntegrationTests.csproj" />
+    <Project Path="tests/StockTransfer.UnitTests/StockTransfer.UnitTests.csproj" />
+  </Folder>
+</Solution>
