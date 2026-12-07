@@ -134,6 +134,28 @@ namespace StockTransfer.IntegrationTests
             Assert.Equal(15, suggestion.Sources[1].Quantity);
         }
 
+        [Fact]
+        public async Task ShowsHowMuchEachStoreCanSendOfAProduct()
+        {
+            StoreResponse origin = await CreateStore("Sorocaba");
+            StoreResponse destination = await CreateStore("Sorocaba");
+            ProductResponse product = await CreateProduct();
+            await SetStock(origin.Id, product.Id, quantity: 100, minimum: 60);
+            await SetStock(destination.Id, product.Id, quantity: 10, minimum: 50);
+            await Send<TransferResponse>(HttpMethod.Post, "api/transfers",
+                new CreateTransferRequest(product.Id, origin.Id, destination.Id, 15, null), HttpStatusCode.Created);
+
+            List<ProductStockResponse> stock = await Send<List<ProductStockResponse>>(
+                HttpMethod.Get, $"api/products/{product.Id}/stock", null, HttpStatusCode.OK);
+
+            ProductStockResponse first = stock[0];
+            Assert.Equal(origin.Id, first.StoreId);
+            Assert.Equal(15, first.PendingOutgoing);
+            Assert.Equal(85, first.CanSend);
+            Assert.Equal(25, first.Surplus);
+            Assert.Equal(0, stock[1].Surplus);
+        }
+
         private async Task<StoreResponse> CreateStore(string city)
         {
             string code = Guid.NewGuid().ToString("N")[..8];

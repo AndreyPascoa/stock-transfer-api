@@ -57,6 +57,51 @@ namespace StockTransfer.Application.Services
             return StockItemResponse.From(stock, product);
         }
 
+        /// <summary>Stock of a product in every store, used to choose where a transfer comes from.</summary>
+        public async Task<IReadOnlyList<ProductStockResponse>> GetByProductAsync(int productId, CancellationToken cancellationToken)
+        {
+            if (!await _db.Products.AnyAsync(product => product.Id == productId, cancellationToken))
+                throw new NotFoundException("Product", productId);
+
+            List<StockItem> items = await _db.StockItems.AsNoTracking()
+                .Where(item => item.ProductId == productId)
+                .ToListAsync(cancellationToken);
+
+            List<TransferRequest> pending = await _db.Transfers.AsNoTracking()
+                .Where(transfer => transfer.ProductId == productId && transfer.Status == TransferStatus.Requested)
+                .ToListAsync(cancellationToken);
+
+            Dictionary<int, Store> stores = await _db.Stores.AsNoTracking()
+                .ToDictionaryAsync(store => store.Id, cancellationToken);
+
+            return items
+                .Select(item => ToProductStock(
+                    item,
+                    stores[item.StoreId],
+                    pending.Where(transfer => transfer.OriginStoreId == item.StoreId).Sum(transfer => transfer.Quantity)))
+                .OrderByDescending(item => item.Surplus)
+                .ThenBy(item => item.Store)
+                .ToList();
+        }
+
+        private static ProductStockResponse ToProductStock(StockItem item, Store store, int pendingOutgoing)
+        {
+            int canSend = Math.Max(0, item.Available - pendingOutgoing);
+            int surplus = Math.Max(0, canSend - item.MinimumQuantity);
+
+            return new ProductStockResponse(
+                store.Id,
+                store.Name,
+                store.City,
+                item.Quantity,
+                item.Reserved,
+                item.Available,
+                item.MinimumQuantity,
+                pendingOutgoing,
+                canSend,
+                surplus);
+        }
+
         private async Task EnsureStoreExistsAsync(int storeId, CancellationToken cancellationToken)
         {
             if (!await _db.Stores.AnyAsync(store => store.Id == storeId, cancellationToken))

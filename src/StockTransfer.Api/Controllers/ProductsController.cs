@@ -9,10 +9,12 @@ namespace StockTransfer.Api.Controllers
     public class ProductsController : ControllerBase
     {
         private readonly ProductService _productService;
+        private readonly StockService _stockService;
 
-        public ProductsController(ProductService productService)
+        public ProductsController(ProductService productService, StockService stockService)
         {
             _productService = productService;
+            _stockService = stockService;
         }
 
         [HttpPost]
@@ -26,6 +28,12 @@ namespace StockTransfer.Api.Controllers
         public Task<IReadOnlyList<ProductResponse>> List(CancellationToken cancellationToken)
         {
             return _productService.ListAsync(cancellationToken);
+        }
+
+        [HttpGet("{productId:int}/stock")]
+        public Task<IReadOnlyList<ProductStockResponse>> GetStock(int productId, CancellationToken cancellationToken)
+        {
+            return _stockService.GetByProductAsync(productId, cancellationToken);
         }
     }
 }
